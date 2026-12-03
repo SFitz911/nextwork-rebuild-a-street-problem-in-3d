@@ -1,0 +1,20 @@
+{
+ "photos": ["photos/context-front.jpg", "photos/context-back.jpg", "photos/left.jpg", "photos/right.jpg", "photos/close-up.jpg", "photos/scale-reference.jpg"],
+ "fields": {
+  "case-title": "Pothole evidence brief (synthetic test scene)",
+  "location": "Synthetic rendered street; authority lookup exercised for Chicago, IL",
+  "authority": "Chicago Department of Transportation (CDOT), via CHI 311",
+  "council-url": "https://www.chicago.gov/city/en/depts/cdot/provdrs/street/svcs/report_a_pot_holeinstreet.html",
+  "length-min": 470, "length-max": 720,
+  "width-min": 340, "width-max": 670,
+  "depth-min": 20, "depth-max": 100,
+  "confidence": "Low",
+  "notes": "Length and width: measured in scale-reference.jpg against the 30 cm ruler on the footpath, scaled for the pothole being farther away (observer stood 0.5-1.0 m from the ruler and 1.5-2.2 m from the pothole, eye height 1.5-1.6 m); width also corrected for the shallow viewing angle. Low bounds use the nearest plausible distances, high bounds the farthest. Close-up and left/right views agree on an oval longer along the street. Depth: the floor is only seen at a shallow angle with no reference inside the hole, so 20-100 mm is a visual bracket from the rim wall in close-up.jpg, not a measurement. Missing: no reference on the carriageway, no straight-down view.",
+  "currency": "$",
+  "car-low": 20, "car-high": 50, "car-source": "https://www.meineke.com/blog/tire-patch-cost/",
+  "bike-low": 25, "bike-high": 25, "bike-source": "https://ezriderbikeshop.com/services/",
+  "scooter-low": 45, "scooter-high": 125, "scooter-source": "https://ezriderbikeshop.com/services/",
+  "injury-context": "Not quantified from an authoritative local source",
+  "injury-source": ""
+ }
+}

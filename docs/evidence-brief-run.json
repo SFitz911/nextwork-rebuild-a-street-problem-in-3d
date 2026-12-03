@@ -1,0 +1,40 @@
+{
+ "tag": "evidence-brief",
+ "errors": [],
+ "model_status_before": "Placeholder hole: fill in all six size values to draw yours.",
+ "photos_in_contact_sheet": 6,
+ "model_status_after": "Drawn at range midpoints: 595 mm long, 505 mm wide, 60 mm deep.",
+ "model_status_when_depth_raised": "Drawn at range midpoints: 595 mm long, 505 mm wide, 90 mm deep.",
+ "wheels": [
+  {
+   "vehicle": "car",
+   "drop_mm": 60,
+   "share_of_radius": 0.188
+  },
+  {
+   "vehicle": "bicycle",
+   "drop_mm": 60,
+   "share_of_radius": 0.176
+  },
+  {
+   "vehicle": "scooter",
+   "drop_mm": 60,
+   "share_of_radius": 0.556
+  }
+ ],
+ "report": {
+  "report-title": "Pothole evidence brief (synthetic test scene)",
+  "report-location": "Synthetic rendered street; authority lookup exercised for Chicago, IL",
+  "report-authority": "Chicago Department of Transportation (CDOT), via CHI 311",
+  "report-council": "official reporting page",
+  "report-length": "470 to 720 mm",
+  "report-width": "340 to 670 mm",
+  "report-depth": "20 to 100 mm",
+  "report-confidence": "Low",
+  "report-car-cost": "$20 to $50",
+  "report-bike-cost": "$25",
+  "report-scooter-cost": "$45 to $125",
+  "report-injury-cost": "Not quantified from an authoritative local source"
+ },
+ "brief_thumbnails": 6
+}

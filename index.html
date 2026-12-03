@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pothole brief builder</title>
+<style>
+  :root { --ink: #1f2430; --muted: #5d6475; --line: #d6dae2; --accent: #e06c1f; --bg: #f6f7f9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  header { background: var(--ink); color: #fff; padding: 1.4rem 2rem; }
+  header h1 { margin: 0 0 .3rem; font-size: 1.6rem; }
+  header p { margin: 0; color: #c9cfdb; max-width: 70ch; }
+  .careful { margin: 1rem auto; max-width: 74rem; padding: .7rem 1rem; border-left: 6px solid var(--accent); background: #fff; }
+  main { max-width: 74rem; margin: 0 auto 3rem; padding: 0 1rem; display: grid; gap: 1rem; }
+  section.step { background: #fff; border: 1px solid var(--line); padding: 1rem 1.2rem; }
+  section.step > h2 { margin: 0 0 .6rem; font-size: 1.15rem; }
+  section.step > h2 span { color: var(--accent); margin-right: .4rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .7rem 1rem; }
+  label { display: grid; gap: .2rem; font-size: .85rem; color: var(--muted); }
+  input, select, textarea { font: inherit; color: var(--ink); padding: .4rem .5rem; border: 1px solid var(--line); }
+  textarea { min-height: 6rem; }
+  #photo-preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .5rem; margin-top: .7rem; }
+  #photo-preview figure { margin: 0; } #photo-preview img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+  #photo-preview figcaption { font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
+  .range { display: flex; gap: .4rem; align-items: center; } .range input { width: 6.5rem; }
+  #model-view { width: 100%; height: 22rem; background: #dfe3ea; }
+  #model-status { font-weight: 600; margin: .5rem 0 0; }
+  .vehicles { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+  .vehicle { border: 1px solid var(--line); padding: .7rem; }
+  .vehicle h3 { margin: 0 0 .3rem; font-size: 1rem; }
+  .vehicle svg { width: 100%; height: auto; background: #f0f2f5; }
+  button { font: inherit; padding: .5rem 1rem; background: var(--ink); color: #fff; border: 0; cursor: pointer; }
+  #brief { border: 2px solid var(--ink); background: #fff; padding: 1.2rem 1.4rem; }
+  #brief h2 { margin: 0; } #brief .meta { color: var(--muted); margin: .2rem 0 .8rem; }
+  #brief table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  #brief td, #brief th { border-bottom: 1px solid var(--line); padding: .3rem .4rem; text-align: left; vertical-align: top; }
+  #brief .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  #brief .thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: .3rem; margin-top: .6rem; }
+  #brief .thumbs img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+  .small { font-size: .8rem; color: var(--muted); }
+  @page { size: A4 landscape; margin: 10mm; }
+  @media print {
+    body { background: #fff; font-size: 11px; }
+    header, .careful, section.step, button { display: none !important; }
+    main { display: block; margin: 0; padding: 0; max-width: none; }
+    #brief { border: 0; padding: 0; break-inside: avoid; }
+  }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <h1>Pothole brief builder</h1>
+  <p>Turn a handful of photos into a short, honest report: sizes given as ranges you can defend, how sure you are, who to tell,
+     and what a hit might cost. Nothing leaves this page.</p>
+</header>
+<p class="careful"><strong>Stay off the road.</strong> Take every photo from the footpath, and keep any measuring stick on the footpath too.
+  The model and drawings here are illustrations built from your ranges, not measurements.</p>
+
+<main>
+  <section class="step">
+    <h2><span>1</span>Photos</h2>
+    <label>Choose your six photos (two wide shots, left, right, close-up, and one with a known-length object)
+      <input id="photos" type="file" accept="image/*" multiple></label>
+    <div id="photo-preview"></div>
+  </section>
+
+  <section class="step">
+    <h2><span>2</span>Where and who</h2>
+    <div class="grid">
+      <label>Title<input id="case-title"></label>
+      <label>Location<input id="location"></label>
+      <label>Who fixes it<input id="authority"></label>
+      <label>Official reporting page<input id="council-url" type="url"></label>
+    </div>
+  </section>
+
+  <section class="step">
+    <h2><span>3</span>Size, as ranges</h2>
+    <div class="grid">
+      <label>Length (mm)<span class="range"><input id="length-min" type="number" min="0"> to <input id="length-max" type="number" min="0"></span></label>
+      <label>Width (mm)<span class="range"><input id="width-min" type="number" min="0"> to <input id="width-max" type="number" min="0"></span></label>
+      <label>Depth (mm)<span class="range"><input id="depth-min" type="number" min="0"> to <input id="depth-max" type="number" min="0"></span></label>
+      <label>How sure are you?<select id="confidence"><option>Low</option><option>Medium</option><option>High</option></select></label>
+    </div>
+    <label style="margin-top:.7rem">How you got these numbers, and what's missing<textarea id="notes"></textarea></label>
+  </section>
+
+  <section class="step">
+    <h2><span>4</span>3D sketch at the midpoints</h2>
+    <div id="model-view"></div>
+    <p id="model-status">Placeholder hole: fill in all six size values to draw yours.</p>
+  </section>
+
+  <section class="step">
+    <h2><span>5</span>Wheels meeting the hole</h2>
+    <p class="small">Each drawing puts a wheel of typical size over a hole of your midpoint length and depth. The drop is plain geometry
+      (how far a circle sinks into a gap that wide, capped by the depth). It ignores speed, suspension and tyre squash, so use it to compare, not to predict.</p>
+    <div class="vehicles" id="vehicles"></div>
+  </section>
+
+  <section class="step">
+    <h2><span>6</span>Repair costs, with sources</h2>
+    <div class="grid">
+      <label>Currency<input id="currency" value="$"></label>
+      <label>Car tyre (low to high)<span class="range"><input id="car-low" type="number"> to <input id="car-high" type="number"></span></label>
+      <label>Car source<input id="car-source" type="url"></label>
+      <label>Bicycle (low to high)<span class="range"><input id="bike-low" type="number"> to <input id="bike-high" type="number"></span></label>
+      <label>Bicycle source<input id="bike-source" type="url"></label>
+      <label>Scooter (low to high)<span class="range"><input id="scooter-low" type="number"> to <input id="scooter-high" type="number"></span></label>
+      <label>Scooter source<input id="scooter-source" type="url"></label>
+      <label>Injuries<input id="injury-context"></label>
+      <label>Injury source<input id="injury-source" type="url"></label>
+    </div>
+    <p><button id="update-brief" type="button">Write the brief</button></p>
+  </section>
+
+  <article id="brief" aria-label="One-page brief">
+    <h2 id="report-title">Pothole brief</h2>
+    <p class="meta"><span id="report-location"></span> · reported to <span id="report-authority"></span> ·
+      <a id="report-council" href="#">official reporting page</a></p>
+    <div class="cols">
+      <div>
+        <table>
+          <tr><th>Length</th><td id="report-length">–</td></tr>
+          <tr><th>Width</th><td id="report-width">–</td></tr>
+          <tr><th>Depth</th><td id="report-depth">–</td></tr>
+          <tr><th>Confidence</th><td id="report-confidence">–</td></tr>
+        </table>
+        <p class="small" id="report-notes"></p>
+        <div class="thumbs" id="report-thumbs"></div>
+      </div>
+      <div>
+        <table>
+          <tr><th>Car tyre</th><td id="report-car-cost">–</td></tr>
+          <tr><th>Bicycle</th><td id="report-bike-cost">–</td></tr>
+          <tr><th>Scooter</th><td id="report-scooter-cost">–</td></tr>
+          <tr><th>Injuries</th><td id="report-injury-cost">–</td></tr>
+        </table>
+        <p class="small" id="report-wheels"></p>
+        <p class="small" id="report-sources"></p>
+        <p class="small">Sizes are ranges from photos, not tape measurements. Wheel drops are geometric illustrations.</p>
+      </div>
+    </div>
+  </article>
+</main>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const $ = id => document.getElementById(id);
+const num = id => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : null; };
+const WHEELS = [                                      // typical wheel radii in mm
+  { key: "car", name: "Car", radius: 320 },
+  { key: "bicycle", name: "Bicycle (700c)", radius: 340 },
+  { key: "scooter", name: "E-scooter (8.5 in)", radius: 108 },
+];
+
+// ---- size: midpoints only when every range is complete and sane ----
+function sizes() {
+  const out = {};
+  for (const d of ["length", "width", "depth"]) {
+    const lo = num(`${d}-min`), hi = num(`${d}-max`);
+    if (lo === null || hi === null || lo < 0 || hi < lo) return null;
+    out[d] = { lo, hi, mid: (lo + hi) / 2 };
+  }
+  return out;
+}
+
+// ---- 3D sketch ----
+const view = $("model-view");
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(devicePixelRatio);
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdfe3ea);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 50);
+camera.position.set(1.3, 1.1, 1.5);
+const orbit = new OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.4));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 3, 1); scene.add(sun);
+
+// road surface with a hole cut out (ShapeGeometry with an elliptical hole), plus the hole's wall and floor
+const asphalt = new THREE.MeshStandardMaterial({ color: 0x3b3f46, roughness: .95, side: THREE.DoubleSide });
+const dirt = new THREE.MeshStandardMaterial({ color: 0x6b5a48, roughness: 1, side: THREE.DoubleSide });
+let holeParts = [];
+function drawHole(L, W, D) {                           // metres
+  holeParts.forEach(m => { scene.remove(m); m.geometry.dispose(); });
+  const road = new THREE.Shape([[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const gap = new THREE.Path(); gap.absellipse(0, 0, L / 2, W / 2, 0, Math.PI * 2, true);
+  road.holes.push(gap);
+  const top = new THREE.Mesh(new THREE.ShapeGeometry(road, 48), asphalt); top.rotation.x = -Math.PI / 2;
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, D, 48, 1, true), dirt);
+  wall.scale.set(L / 2, 1, W / 2); wall.position.y = -D / 2;
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 48), dirt);
+  floor.scale.set(L / 2, W / 2, 1); floor.rotation.x = -Math.PI / 2; floor.position.y = -D;
+  holeParts = [top, wall, floor];
+  holeParts.forEach(m => scene.add(m));
+}
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); });
+
+// ---- wheels: how far a circle of radius r sinks into a gap of length L, never more than the depth ----
+function sink(r, L, D) {
+  const half = L / 2;
+  const sag = half >= r ? r : r - Math.sqrt(r * r - half * half);
+  return Math.min(sag, D);
+}
+function wheelCard(w, s) {
+  const drop = sink(w.radius, s.length.mid, s.depth.mid);
+  const k = 0.18;                                       // drawing scale: px per mm
+  const L = s.length.mid * k, D = s.depth.mid * k, r = w.radius * k, cx = 150;
+  const roadY = 60 + Math.min(r, 70);
+  return `<div class="vehicle" data-vehicle="${w.key}" data-drop-mm="${drop.toFixed(1)}" data-drop-share="${(drop / w.radius).toFixed(3)}">
+    <h3>${w.name}</h3>
+    <svg viewBox="0 0 300 ${roadY + D + 20}" role="img" aria-label="${w.name} wheel over the hole">
+      <rect x="0" y="${roadY}" width="300" height="${D + 20}" fill="#3b3f46"/>
+      <rect x="${cx - L / 2}" y="${roadY}" width="${L}" height="${D}" fill="#6b5a48"/>
+      <circle cx="${cx}" cy="${roadY - r + drop * k}" r="${r}" fill="none" stroke="#e06c1f" stroke-width="3"/>
+    </svg>
+    <p>Drops up to <strong>${Math.round(drop)} mm</strong>, about ${Math.round(100 * drop / w.radius)}% of its ${w.radius} mm radius.</p>
+  </div>`;
+}
+
+function refresh() {
+  const s = sizes();
+  if (!s) {
+    drawHole(0.5, 0.35, 0.05);
+    $("model-status").textContent = "Placeholder hole: fill in all six size values to draw yours.";
+    $("vehicles").innerHTML = "";
+    return;
+  }
+  drawHole(s.length.mid / 1000, s.width.mid / 1000, s.depth.mid / 1000);
+  $("model-status").textContent = `Drawn at range midpoints: ${s.length.mid} mm long, ${s.width.mid} mm wide, ${s.depth.mid} mm deep.`;
+  $("vehicles").innerHTML = WHEELS.map(w => wheelCard(w, s)).join("");
+}
+document.querySelectorAll("input, select").forEach(el => el.addEventListener("input", refresh));
+refresh();
+
+// ---- photos ----
+let photoUrls = [];
+$("photos").addEventListener("change", e => {
+  photoUrls.forEach(URL.revokeObjectURL);
+  const files = [...e.target.files];
+  photoUrls = files.map(f => URL.createObjectURL(f));
+  $("photo-preview").innerHTML = files.map((f, i) =>
+    `<figure><img src="${photoUrls[i]}" alt="photo ${i + 1}"><figcaption>${i + 1}. ${f.name.replace(/[<>&"]/g, "")}</figcaption></figure>`).join("");
+});
+
+// ---- the one-page brief ----
+function money(kind) {
+  const lo = num(`${kind}-low`), hi = num(`${kind}-high`), c = $("currency").value || "";
+  if (lo === null || hi === null) return "not found";
+  return lo === hi ? `${c}${lo}` : `${c}${lo} to ${c}${hi}`;
+}
+$("update-brief").addEventListener("click", () => {
+  const s = sizes();
+  const text = (id, v) => { $(id).textContent = v; };
+  text("report-title", $("case-title").value || "Pothole brief");
+  text("report-location", $("location").value || "location not given");
+  text("report-authority", $("authority").value || "authority not given");
+  $("report-council").href = $("council-url").value || "#";
+  for (const d of ["length", "width", "depth"]) text(`report-${d}`, s ? `${s[d].lo} to ${s[d].hi} mm` : "incomplete");
+  text("report-confidence", $("confidence").value);
+  text("report-notes", $("notes").value);
+  text("report-car-cost", money("car"));
+  text("report-bike-cost", money("bike"));
+  text("report-scooter-cost", money("scooter"));
+  text("report-injury-cost", $("injury-context").value || "not given");
+  text("report-wheels", [...document.querySelectorAll(".vehicle")].map(v =>
+    `${v.querySelector("h3").textContent}: up to ${Math.round(v.dataset.dropMm)} mm`).join(" · "));
+  const links = ["car-source", "bike-source", "scooter-source", "injury-source"].map(id => $(id).value).filter(Boolean);
+  text("report-sources", "Sources: " + ([...new Set(links)].join(" · ") || "none given"));
+  $("report-thumbs").innerHTML = photoUrls.map((u, i) => `<img src="${u}" alt="photo ${i + 1}">`).join("");
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{
+ "photo": "photos/scale-reference.jpg",
+ "reference": "30 cm ruler",
+ "reference_px": 296.7,
+ "mm_per_px_at_reference": 1.011,
+ "pothole_px": {
+  "along_street": 415.4,
+  "across_street": 216.2
+ },
+ "observer_assumptions": {
+  "eye_height_m": [
+   1.5,
+   1.6
+  ],
+  "distance_m": {
+   "ref": [
+    0.5,
+    1.0
+   ],
+   "hole": [
+    1.5,
+    2.2
+   ]
+  }
+ },
+ "length_mm": [
+  470,
+  720
+ ],
+ "width_mm": [
+  340,
+  670
+ ],
+ "depth_mm": null,
+ "depth_note": "Not measurable: the floor of the hole is seen only at a shallow angle and no reference sits inside it."
+}

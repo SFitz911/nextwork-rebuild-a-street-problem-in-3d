@@ -1,0 +1,36 @@
+{
+ "photo": "photos/scale-reference-2.jpg",
+ "reference": "1 m folding rule",
+ "reference_px": 586.6,
+ "mm_per_px_at_reference": 1.705,
+ "pothole_px": {
+  "along_street": 324.2,
+  "across_street": 202.3
+ },
+ "observer_assumptions": {
+  "eye_height_m": [
+   1.5,
+   1.6
+  ],
+  "distance_m": {
+   "ref": [
+    1.0,
+    1.6
+   ],
+   "hole": [
+    1.8,
+    2.6
+   ]
+  }
+ },
+ "length_mm": [
+  570,
+  940
+ ],
+ "width_mm": [
+  540,
+  1170
+ ],
+ "depth_mm": null,
+ "depth_note": "Not measurable: the floor of the hole is seen only at a shallow angle and no reference sits inside it."
+}

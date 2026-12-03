@@ -1,0 +1,5 @@
+$ python3 -c "import json;a=json.load(open('docs/evidence-brief-run.json'));b=json.load(open('docs/evidence-brief-revised-run.json'));assert not a['errors'] and not b['errors'] and a['photos_in_contact_sheet']==6 and a['brief_thumbnails']==6;assert a['model_status_after'].startswith('Drawn at range midpoints: 595 mm long') and '90 mm deep' in a['model_status_when_depth_raised'];w={x['vehicle']:x for x in a['wheels']};assert w['scooter']['share_of_radius']>w['car']['share_of_radius'];assert a['report']['report-length']=='470 to 720 mm' and b['report']['report-width']=='340 to 1170 mm';m=json.load(open('docs/measure-scale-reference.json'));assert m['length_mm'][0]<=620<=m['length_mm'][1] and m['width_mm'][0]<=410<=m['width_mm'][1]" && pdfinfo docs/evidence-brief.pdf | grep -q 'Pages: *1' && pdfinfo docs/evidence-brief-revised.pdf | grep -q 'Pages: *1' && grep -q 'chicago.gov' docs/03-sources.md && test ! -e docs/step4-foundation.html && echo STREET OK
+
+STREET OK
+
+[exit code 0]

@@ -1,0 +1,74 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Synthetic street scene</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+</head><body>
+<script type="module">
+// Synthetic stand-in for the guide's six iPhone photos: a pothole with KNOWN dimensions, so every estimate can be scored.
+// Units: millimetres. x runs along the street, z across it (footpath at z < -600), y up.
+import * as THREE from "three";
+const TRUTH = { length: 620, width: 410, depth: 55 };        // ground truth, never shown in the images
+const view = decodeURIComponent(location.hash.slice(1)) || "context-front";
+const W = 1280, H = 960;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbcd0e0); scene.fog = new THREE.Fog(0xbcd0e0, 9000, 26000);
+scene.add(new THREE.HemisphereLight(0xdfe8f2, 0x4a4a46, 1.4));
+const sun = new THREE.DirectionalLight(0xfff4e0, 2.2); sun.position.set(-3000, 6000, -2500); sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -4000, right: 4000, top: 4000, bottom: -4000, near: 100, far: 20000 }); sun.shadow.mapSize.set(4096, 4096);
+scene.add(sun);
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// --- road with the pothole carved into it ---
+const road = new THREE.PlaneGeometry(14000, 7000, 700, 350); road.rotateX(-Math.PI / 2); road.translate(0, 0, 2900);
+const pos = road.attributes.position, col = [];
+const C = [0, 300];
+const edge = (th) => 1 + 0.08 * Math.sin(3 * th + 0.7) + 0.05 * Math.sin(5 * th + 2.1) + 0.03 * Math.sin(9 * th);
+for (let i = 0; i < pos.count; i++) {
+  const x = pos.getX(i), z = pos.getZ(i);
+  const dx = (x - C[0]) / (TRUTH.length / 2), dz = (z - C[1]) / (TRUTH.width / 2), th = Math.atan2(dz, dx);
+  const r = Math.hypot(dx, dz) / edge(th);
+  let y = 0, shade = 0.23 + 0.05 * rnd();
+  if (r < 1) { const t = Math.min(1, (1 - r) / 0.22); y = -TRUTH.depth * t * (0.9 + 0.1 * Math.sin(dx * 6) * Math.cos(dz * 5)); shade = 0.20 - 0.06 * t + 0.05 * rnd(); }
+  else if (r < 1.12) shade = 0.33 + 0.08 * rnd();                    // cracked rim
+  pos.setY(i, y);
+  const lane = Math.abs(z - 3400) < 50 && (Math.floor((x + 7000) / 1500) % 2 === 0); // dashed centre line
+  if (lane) col.push(0.86, 0.86, 0.8); else col.push(shade, shade, shade * 0.97);
+}
+road.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); road.computeVertexNormals();
+const roadMesh = new THREE.Mesh(road, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); roadMesh.receiveShadow = true; scene.add(roadMesh);
+// loose gravel inside the hole
+for (let i = 0; i < 60; i++) { const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * 0.7;
+  const s = new THREE.Mesh(new THREE.DodecahedronGeometry(6 + rnd() * 10), new THREE.MeshStandardMaterial({ color: 0x5b5752, roughness: 1 }));
+  s.position.set(C[0] + Math.cos(a) * rr * TRUTH.length / 2, -TRUTH.depth * 0.85, C[1] + Math.sin(a) * rr * TRUTH.width / 2); s.castShadow = true; scene.add(s); }
+// --- kerb and footpath ---
+const kerb = new THREE.Mesh(new THREE.BoxGeometry(14000, 130, 150), new THREE.MeshStandardMaterial({ color: 0x9b9890, roughness: 0.9 })); kerb.position.set(0, 65, -675); kerb.castShadow = kerb.receiveShadow = true; scene.add(kerb);
+const path = new THREE.Mesh(new THREE.BoxGeometry(14000, 120, 2600), new THREE.MeshStandardMaterial({ color: 0xb8b4aa, roughness: 0.95 })); path.position.set(0, 60, -2050); path.receiveShadow = true; scene.add(path);
+for (let x = -7000; x < 7000; x += 900) { const j = new THREE.Mesh(new THREE.BoxGeometry(8, 2, 2600), new THREE.MeshStandardMaterial({ color: 0x8d897f })); j.position.set(x, 121, -2050); scene.add(j); }
+const grate = new THREE.Mesh(new THREE.BoxGeometry(500, 4, 300), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.6, roughness: 0.5 })); grate.position.set(2600, 1, -440); scene.add(grate);
+// --- scale references (both kept on the footpath, never on the carriageway) ---
+function ruler(lengthMm, widthMm, color, ticksEvery, majorEvery) {
+  const cv = document.createElement("canvas"); cv.width = 2048; cv.height = 128; const g = cv.getContext("2d");
+  g.fillStyle = color; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = "#111";
+  for (let mm = 0; mm <= lengthMm; mm += ticksEvery) { const X = mm / lengthMm * (cv.width - 4) + 2, major = mm % majorEvery === 0; g.fillRect(X - 2, 0, 4, major ? 70 : 34);
+    if (major && mm > 0 && mm < lengthMm) { g.font = "bold 40px sans-serif"; g.fillText(String(mm / 10), X + 6, 110); } }
+  const m = new THREE.Mesh(new THREE.BoxGeometry(lengthMm, 3, widthMm), [0, 1, 2, 3, 4, 5].map((i) => i === 2 ? new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(cv), roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color, roughness: 0.6 })));
+  m.castShadow = true; return m;
+}
+const r1 = ruler(300, 30, "#f2d230", 10, 50); r1.position.set(-40, 122, -820); scene.add(r1);              // the guide's 30 cm ruler
+const r2 = ruler(1000, 16, "#f4f1e6", 10, 100); r2.position.set(150, 122, -1000); r2.visible = view === "scale-reference-2"; scene.add(r2); // secret mission: 1 m folding rule
+if (view === "scale-reference-2") r1.visible = false;
+// --- cameras: all from footpath eye height (y = 1550, z <= -900) ---
+const V = {
+  "context-front": { eye: [-5200, 1550, -1500], at: [0, 0, 300], fov: 50 },
+  "context-back": { eye: [5200, 1550, -1600], at: [0, 0, 300], fov: 50 },
+  "left": { eye: [-2200, 1550, -1100], at: [0, 0, 250], fov: 40 },
+  "right": { eye: [2300, 1550, -1200], at: [0, 0, 250], fov: 40 },
+  "close-up": { eye: [-300, 1550, -950], at: [0, -20, 300], fov: 22 },
+  "scale-reference": { eye: [500, 1550, -1250], at: [0, 0, -150], fov: 34 },
+  "scale-reference-2": { eye: [-900, 1550, -1500], at: [100, 0, -200], fov: 36 },
+}[view];
+const cam = new THREE.PerspectiveCamera(V.fov, W / H, 10, 40000); cam.position.set(...V.eye); cam.lookAt(...V.at);
+renderer.render(scene, cam);
+document.title = "rendered:" + view;
+</script></body></html>
